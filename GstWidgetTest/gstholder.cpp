@@ -135,7 +135,7 @@ static void print_pad_capabilities (GstElement * element, gchar * pad_name)
 
 std::function<void(GstElement* videoSink)> f_display_42;// = []() { print_num(42); };
 
-void onNew(GstAppSink* self, GstElement* videoSink, GstHolder* hldr) {
+void onNew(/*GstAppSink* self,*/ GstElement* videoSink, GstHolder* hldr) {
 
 //	GstCaps* caps = gst_app_sink_get_caps(self);
 
@@ -196,13 +196,14 @@ GstHolder::GstHolder(QObject* parent) : QObject(parent)
 	gData.source = gst_element_factory_make ("uridecodebin", "source");
 //	gData.tee = gst_element_factory_make("tee", "tee");
 
-	gData.video_queue = gst_element_factory_make ("queue", "video_queue");
-	gData.video_convert = gst_element_factory_make("videoconvert", "video_convert");
-	gData.video_sink = gst_element_factory_make("autovideosink", "video_sink" );
+//	gData.video_queue = gst_element_factory_make ("queue", "video_queue");
+//	gData.video_convert = gst_element_factory_make("videoconvert", "video_convert");
+//	gData.video_sink = gst_element_factory_make("autovideosink", "video_sink" );
 //	gData.video_sink = gst_element_factory_make ("xvimagesink", "video_sink");
 //	gData.video_sink = gst_element_factory_make ("appsink", "app_sink");
 
 	gData.video_out_queue = gst_element_factory_make ("queue", "app_queue");
+	gData.video_convert = gst_element_factory_make("videoconvert", "video_convert");
 	gData.video_out = gst_element_factory_make ("appsink", "app_sink");
 
 	gData.audio_queue = gst_element_factory_make ("queue", "audio_queue");
@@ -218,16 +219,19 @@ GstHolder::GstHolder(QObject* parent) : QObject(parent)
 		!gData.source ||
 //		!gData.tee ||
 
-		!gData.video_queue ||
-		!gData.video_convert ||
-		!gData.video_sink ||
+//		!gData.video_queue ||
+//		!gData.video_convert ||
+//		!gData.video_sink ||
 
 		!gData.audio_queue ||
 		!gData.audio_convert ||
 		!gData.audio_resample ||
 		!gData.audio_sink ||
 
-//		!gData.video_out ||
+		!gData.video_out_queue ||
+		!gData.video_convert ||
+		!gData.video_out ||
+
 		!gData.main_loop) {
 
 		g_printerr ("Not all elements could be created.\n");
@@ -236,44 +240,46 @@ GstHolder::GstHolder(QObject* parent) : QObject(parent)
 	gst_bin_add_many (GST_BIN (gData.pipeline),
 					  gData.source,
 //					  gData.tee,
-					  gData.audio_queue,
-					  gData.audio_convert, gData.audio_resample, gData.audio_sink,
-					  gData.video_queue,
 
-					  gData.video_convert,
-					  gData.video_sink,
+					  gData.audio_queue,
+					  gData.audio_convert,
+					  gData.audio_resample,
+					  gData.audio_sink,
+
+//					  gData.video_queue,
+//					  gData.video_convert,
+//					  gData.video_sink,
 
 					  gData.video_out_queue,
+					  gData.video_convert,
 					  gData.video_out,
 					  nullptr);
 
-	if (gst_element_link_many(//gData.tee,
+/*	if (gst_element_link_many(//gData.tee,
 							  gData.video_queue,
 							  gData.video_convert,
 							  gData.video_sink,
-//							  gData.video_out,
+							  gData.video_out,
 							  nullptr) != TRUE ) {
 		g_printerr ("Video elements could not be linked.\n");
-		gst_object_unref (gData.pipeline);
-		//return -1;
-	}
+		gst_object_unref (gData.pipeline); //return -1;
+	}*/
 
 	if (gst_element_link_many(//gData.tee,
 							  gData.audio_queue,
 							  gData.audio_convert,
 							  gData.audio_resample,
-							  gData.audio_sink, NULL) != TRUE ) {
+							  gData.audio_sink, nullptr) != TRUE ) {
 		g_printerr ("Audio elements could not be linked.\n");
-		gst_object_unref (gData.pipeline);
-		//return -1;
+		gst_object_unref (gData.pipeline); //return -1;
 	}
 
-//	if (gst_element_link_many(gData.video_out_queue,
-//							  gData.video_out, NULL) != TRUE ) {
-//		g_printerr ("App elements could not be linked.\n");
-//		gst_object_unref (gData.pipeline);
-//		//return -1;
-//	}
+	if (gst_element_link_many(gData.video_out_queue,
+							  gData.video_convert,
+							  gData.video_out, nullptr) != TRUE ) {
+		g_printerr ("App elements could not be linked.\n");
+		gst_object_unref (gData.pipeline);
+	 }
 
 //	g_print ("In NULL state:\n");
 //	gchar source[] = "src";
@@ -313,28 +319,14 @@ GstHolder::GstHolder(QObject* parent) : QObject(parent)
 	// gst_object_unref (queue_video_pad);
 	// gst_object_unref (tee_app_pad);
 
+//	g_object_set (gData.source, "uri", "rtsp://192.168.144.108/554", NULL);
+	g_object_set (gData.source, "uri", "file:/home/vildstein/Downloads/bb.mp4", nullptr);
 
-
-
-//	GstPad* pad = NULL;
-//	videOutPad = gst_element_get_static_pad (gData.video_sink, "sink");
-
-//	if (videOutPad == NULL) {
-//		g_printerr("AAAAAAAAA");
-//	}
-
-//	gchar *name;
-//	name = gst_pad_get_name (videOutPad);
-//	g_print ("A new pad %s was created\n", name);
-//	g_free (name);
-
-	g_object_set (gData.source, "uri", "rtsp://192.168.144.108/554", NULL);
-//	g_object_set (gData.source, "uri", "file:/home/vildstein/Downloads/bb.mp4", nullptr);
-	g_signal_connect (gData.source, "pad-added", GCallback (&GstHolder::onStateChanged), &gData);
 
 //	g_object_set (gData.video_sink, "emit-signals", TRUE, "caps", audio_caps, NULL);
 //	g_object_set (gData.video_sink, "emit-signals", TRUE, NULL);
-//	g_object_set (gData.video_out, "emit-signals", TRUE, NULL);
+
+	g_object_set (gData.video_out, "emit-signals", TRUE, NULL);
 
 
 //	GstCaps* video_caps = nullptr;
@@ -343,7 +335,7 @@ GstHolder::GstHolder(QObject* parent) : QObject(parent)
 
 //	g_object_set (gData.video_out, "emit-signals", TRUE, NULL);
 //	g_object_set (gData.video_sink, "emit-signals", TRUE, NULL);
-	g_object_set (gData.video_out, "emit-signals", TRUE, NULL);
+//	g_object_set (gData.video_out, "emit-signals", TRUE, NULL);
 
 
 //	auto onNewPtr = &GstHolder::onNewVideoData;
@@ -360,14 +352,18 @@ GstHolder::GstHolder(QObject* parent) : QObject(parent)
 //	g_signal_connect (gData.video_sink, "new-sample", G_CALLBACK (&f_display_42), NULL);
 //	g_signal_connect (gData.video_sink, "new-sample", G_CALLBACK (onNew), this);
 //	g_signal_connect (gData.video_sink, "new-sample", G_CALLBACK (&onNewLam), this);
+//	g_signal_connect (gData.video_out, "new-sample", (GCallback) (&GstHolder::onNewVideoData), this);
+
 	g_signal_connect (gData.video_out, "new-sample", G_CALLBACK (onNew), this);
+
 
 	gData.bus = gst_element_get_bus(gData.pipeline);
 	gst_bus_add_signal_watch (gData.bus);
 
-
+	g_signal_connect (gData.source, "pad-added", (GCallback) (&GstHolder::onStateChanged), &gData);
 	g_signal_connect (G_OBJECT (gData.bus), "message::error", (GCallback)&GstHolder::onErrorCallBack, &gData);
 	g_signal_connect (G_OBJECT (gData.bus), "message::eos", (GCallback) onEndOfStreamCallBack, &gData);
+
 //	g_signal_connect (G_OBJECT (gData.bus), "message::state-changed", (GCallback)onEos, NULL);
 //	g_timeout_add_seconds (1, (GSourceFunc) onEos, NULL);
 
@@ -469,7 +465,7 @@ void GstHolder::startPlaying()
 	}
 
 //	QTimer::singleShot(8000, this, [this](){
-//		g_main_loop_run (gData.main_loop);
+		g_main_loop_run (gData.main_loop);
 //	});
 }
 
@@ -765,9 +761,12 @@ void GstHolder::onStateChanged(GstElement * src, GstPad* new_pad, GstElemetsStru
 
 	if (g_str_has_prefix(new_pad_type, "video/x-raw")) {
 
-		sink_pad = gst_element_get_static_pad (data->video_queue, "sink");
+//		sink_pad = gst_element_get_static_pad (data->video_queue, "sink");
 //		sink_pad = gst_element_get_static_pad (data->tee, "sink");
 //		sink_pad = gst_element_request_pad_simple (data->tee, "sink");
+		sink_pad = gst_element_get_static_pad (data->video_out_queue, "sink");
+//		sink_pad = gst_element_get_static_pad (data->video_convert, "sink");
+
 		if (sink_pad == nullptr) {
 			g_printerr ("Video elements could not be linked to the source.\n");
 			goto exit;
