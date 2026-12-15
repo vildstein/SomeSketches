@@ -166,6 +166,9 @@ void onNew(/*GstAppSink* self,*/ GstElement* videoSink, GstHolder* hldr) {
 	if (sample != NULL) {
 		hldr->setDD(sample);
 	}
+	// mem free
+	gst_sample_unref (sample);
+
 
 //	gst_app_sink_pull_sample(sink);
 //	g_signal_emit_by_name (sink, "pull-sample", &sample);
@@ -192,8 +195,34 @@ GstHolder::GstHolder(QObject* parent) : QObject(parent)
 	gst_init(&argc, nullptr);
 
 	/* Create the elements */
-	gData.pipeline = gst_pipeline_new ("test-pipeline");
-	gData.source = gst_element_factory_make ("uridecodebin", "source");
+	gData.pipeline = gst_pipeline_new ("pipeline");
+
+	gData.rtsp_source = gst_element_factory_make("rtspsrc", "source");
+	gData.rtsp_depay = gst_element_factory_make("rtph264depay", "depay");
+	gData.h264parse = gst_element_factory_make("h264parse", "h264parse");
+	gData.rtsp_264_decode = gst_element_factory_make("openh264dec", "decoder");
+	gData.video_convert = gst_element_factory_make("videoconvert", "video_convert");
+	gData.caps_filter = gst_element_factory_make("capsfilter", "caps_filter");
+	gData.app_sink = gst_element_factory_make("appsink", "app_sink");
+
+	g_main_loop = g_main_loop_new (NULL, FALSE);
+	gData.main_loop = g_main_loop;
+
+
+	if (!gData.pipeline ||
+		!gData.rtsp_source ||
+		!gData.rtsp_depay ||
+		!gData.h264parse ||
+		!gData.rtsp_264_decode ||
+		!gData.video_convert ||
+		!gData.caps_filter ||
+		!gData.app_sink ||
+		!gData.main_loop) {
+		g_printerr ("Not all elements could be created.\n");
+	}
+
+//	gData.source = gst_element_factory_make ("uridecodebin", "source");
+//	gData.source = gst_element_factory_make("rtspsrc", "source");
 //	gData.tee = gst_element_factory_make("tee", "tee");
 
 //	gData.video_queue = gst_element_factory_make ("queue", "video_queue");
@@ -202,58 +231,70 @@ GstHolder::GstHolder(QObject* parent) : QObject(parent)
 //	gData.video_sink = gst_element_factory_make ("xvimagesink", "video_sink");
 //	gData.video_sink = gst_element_factory_make ("appsink", "app_sink");
 
-	gData.video_out_queue = gst_element_factory_make ("queue", "app_queue");
-	gData.video_convert = gst_element_factory_make("videoconvert", "video_convert");
-	gData.video_out = gst_element_factory_make ("appsink", "app_sink");
+//	gData.video_out_queue = gst_element_factory_make ("queue", "app_queue");
+//	gData.video_convert = gst_element_factory_make("videoconvert", "video_convert");
+//	gData.video_sink = gst_element_factory_make("autovideosink", "video_sink" );
+//	gData.video_out = gst_element_factory_make ("appsink", "app_sink");
 
-	gData.audio_queue = gst_element_factory_make ("queue", "audio_queue");
-	gData.audio_convert = gst_element_factory_make ("audioconvert", "audio_convert");
-	gData.audio_resample = gst_element_factory_make ("audioresample", "audio_resample");
-	gData.audio_sink = gst_element_factory_make ("autoaudiosink", "audio_sink" );
+//	gData.audio_queue = gst_element_factory_make ("queue", "audio_queue");
+//	gData.audio_convert = gst_element_factory_make ("audioconvert", "audio_convert");
+//	gData.audio_resample = gst_element_factory_make ("audioresample", "audio_resample");
+//	gData.audio_sink = gst_element_factory_make ("autoaudiosink", "audio_sink" );
 
-	gData.main_loop = g_main_loop_new (NULL, FALSE);
 
-	//g_object_set (gData.video_sink, "ts-offset", this, NULL);
+// 	if (!gData.pipeline ||
+// 		!gData.source ||
+// //		!gData.tee ||
 
-	if (!gData.pipeline ||
-		!gData.source ||
-//		!gData.tee ||
+// //		!gData.video_queue ||
+// //		!gData.video_convert ||
+// //		!gData.video_sink ||
 
-//		!gData.video_queue ||
-//		!gData.video_convert ||
-//		!gData.video_sink ||
+// 		!gData.audio_queue ||
+// 		!gData.audio_convert ||
+// 		!gData.audio_resample ||
+// 		!gData.audio_sink ||
 
-		!gData.audio_queue ||
-		!gData.audio_convert ||
-		!gData.audio_resample ||
-		!gData.audio_sink ||
+// 		!gData.video_out_queue ||
+// 		!gData.video_convert ||
+// 		!gData.video_sink ||
+// 		!gData.video_out ||
 
-		!gData.video_out_queue ||
-		!gData.video_convert ||
-		!gData.video_out ||
+// 		!g_main_loop) {
 
-		!gData.main_loop) {
+// 		g_printerr ("Not all elements could be created.\n");
+// 	}
 
-		g_printerr ("Not all elements could be created.\n");
-	}
+//	auto video_decode =
 
 	gst_bin_add_many (GST_BIN (gData.pipeline),
-					  gData.source,
-//					  gData.tee,
-
-					  gData.audio_queue,
-					  gData.audio_convert,
-					  gData.audio_resample,
-					  gData.audio_sink,
-
-//					  gData.video_queue,
-//					  gData.video_convert,
-//					  gData.video_sink,
-
-					  gData.video_out_queue,
+					  gData.rtsp_source,
+					  gData.rtsp_depay,
+					  gData.h264parse,
+					  gData.rtsp_264_decode,
 					  gData.video_convert,
-					  gData.video_out,
+					  gData.caps_filter,
+					  gData.app_sink,
 					  nullptr);
+
+// 	gst_bin_add_many (GST_BIN (gData.pipeline),
+// //					  gData.source,
+// //					  gData.tee,
+
+// 					  gData.audio_queue,
+// 					  gData.audio_convert,
+// 					  gData.audio_resample,
+// 					  gData.audio_sink,
+
+// //					  gData.video_queue,
+// //					  gData.video_convert,
+// //					  gData.video_sink,
+
+// 					  gData.video_out_queue,
+// 					  gData.video_convert,
+// 					  gData.video_sink,
+// 					  gData.video_out,
+// 					  nullptr);
 
 /*	if (gst_element_link_many(//gData.tee,
 							  gData.video_queue,
@@ -265,21 +306,23 @@ GstHolder::GstHolder(QObject* parent) : QObject(parent)
 		gst_object_unref (gData.pipeline); //return -1;
 	}*/
 
-	if (gst_element_link_many(//gData.tee,
-							  gData.audio_queue,
-							  gData.audio_convert,
-							  gData.audio_resample,
-							  gData.audio_sink, nullptr) != TRUE ) {
-		g_printerr ("Audio elements could not be linked.\n");
-		gst_object_unref (gData.pipeline); //return -1;
-	}
+	// if (gst_element_link_many(gData.audio_queue, gData.audio_convert, gData.audio_resample, gData.audio_sink, nullptr) != TRUE ) {
+	// 	g_printerr ("Audio elements could not be linked.\n");
+	// 	gst_object_unref (gData.pipeline); //return -1;
+	// }
 
-	if (gst_element_link_many(gData.video_out_queue,
+	// if (gst_element_link_many(gData.video_out_queue, gData.video_convert, gData.video_sink, gData.video_out, nullptr) != TRUE ) {
+	// 	g_printerr ("App elements could not be linked.\n");
+	// 	gst_object_unref (gData.pipeline);
+	//  }
+
+	if (gst_element_link_many(gData.rtsp_depay,
+							  gData.h264parse,
+							  gData.rtsp_264_decode,
 							  gData.video_convert,
-							  gData.video_out, nullptr) != TRUE ) {
-		g_printerr ("App elements could not be linked.\n");
-		gst_object_unref (gData.pipeline);
-	 }
+							  gData.app_sink, nullptr) != TRUE) {
+		g_printerr ("RTSP elements could not be linked.\n");
+	}
 
 //	g_print ("In NULL state:\n");
 //	gchar source[] = "src";
@@ -320,14 +363,15 @@ GstHolder::GstHolder(QObject* parent) : QObject(parent)
 	// gst_object_unref (tee_app_pad);
 
 //	g_object_set (gData.source, "uri", "rtsp://192.168.144.108/554", NULL);
-	g_object_set (gData.source, "uri", "file:/home/vildstein/Downloads/bb.mp4", nullptr);
+//	g_object_set (gData.source, "uri", "file:/home/vildstein/Downloads/bb.mp4", nullptr);
+
+	g_object_set (gData.rtsp_source, "location", "rtsp://192.168.144.108/554", NULL);
 
 
 //	g_object_set (gData.video_sink, "emit-signals", TRUE, "caps", audio_caps, NULL);
 //	g_object_set (gData.video_sink, "emit-signals", TRUE, NULL);
 
-	g_object_set (gData.video_out, "emit-signals", TRUE, NULL);
-
+	g_object_set (gData.app_sink, "emit-signals", TRUE, NULL);
 
 //	GstCaps* video_caps = nullptr;
 //	GstVideoInfo* video_info = nullptr;
@@ -353,15 +397,16 @@ GstHolder::GstHolder(QObject* parent) : QObject(parent)
 //	g_signal_connect (gData.video_sink, "new-sample", G_CALLBACK (onNew), this);
 //	g_signal_connect (gData.video_sink, "new-sample", G_CALLBACK (&onNewLam), this);
 //	g_signal_connect (gData.video_out, "new-sample", (GCallback) (&GstHolder::onNewVideoData), this);
+//	g_signal_connect (gData.video_out, "new-sample", G_CALLBACK (onNew), this);
 
-	g_signal_connect (gData.video_out, "new-sample", G_CALLBACK (onNew), this);
-
+	g_signal_connect (gData.app_sink, "new-sample", G_CALLBACK (onNew), this);
 
 	gData.bus = gst_element_get_bus(gData.pipeline);
 	gst_bus_add_signal_watch (gData.bus);
 
-	g_signal_connect (gData.source, "pad-added", (GCallback) (&GstHolder::onStateChanged), &gData);
-	g_signal_connect (G_OBJECT (gData.bus), "message::error", (GCallback)&GstHolder::onErrorCallBack, &gData);
+//	g_signal_connect (gData.source, "pad-added", (GCallback) GstHolder::onPadAdded, &gData);
+	g_signal_connect (gData.rtsp_source, "pad-added", (GCallback) GstHolder::onPadAdded, &gData);
+	g_signal_connect (G_OBJECT (gData.bus), "message::error", (GCallback) GstHolder::onErrorCallBack, &gData);
 	g_signal_connect (G_OBJECT (gData.bus), "message::eos", (GCallback) onEndOfStreamCallBack, &gData);
 
 //	g_signal_connect (G_OBJECT (gData.bus), "message::state-changed", (GCallback)onEos, NULL);
@@ -401,12 +446,12 @@ GstHolder::~GstHolder()
 //	gst_object_unref (data.pipeline);
 
 
-	g_main_loop_quit (gData.main_loop);
+	g_main_loop_quit (g_main_loop);
 
-	gst_element_set_state(gData.pipeline, GST_STATE_PAUSED);
-	gst_element_set_state(gData.pipeline, GST_STATE_READY);
+//	gst_element_set_state(gData.pipeline, GST_STATE_PAUSED);
+//	gst_element_set_state(gData.pipeline, GST_STATE_READY);
 
-	g_main_loop_unref (gData.main_loop);
+	g_main_loop_unref (g_main_loop);
 	gst_object_unref (gData.bus);
 //	gst_message_unref (gData.msg);
 
@@ -469,18 +514,18 @@ void GstHolder::startPlaying()
 //	});
 }
 
-void GstHolder::setId(WId wid)
-{
-	gst_video_overlay_set_window_handle (GST_VIDEO_OVERLAY (gData.video_sink), wid);
-	GstStateChangeReturn res = gst_element_set_state(gData.pipeline, GST_STATE_PLAYING);
+// void GstHolder::setId(WId wid)
+// {
+// 	gst_video_overlay_set_window_handle (GST_VIDEO_OVERLAY (gData.video_sink), wid);
+// 	GstStateChangeReturn res = gst_element_set_state(gData.pipeline, GST_STATE_PLAYING);
 
-	if (res == GST_STATE_CHANGE_FAILURE) {
-		g_printerr ("Unable to set the pipeline to the playing state.\n");
-		return;
-	}
+// 	if (res == GST_STATE_CHANGE_FAILURE) {
+// 		g_printerr ("Unable to set the pipeline to the playing state.\n");
+// 		return;
+// 	}
 
-	g_main_loop_run (gData.main_loop);
-}
+// 	g_main_loop_run (rtspData.main_loop);
+// }
 
 
 //#include <QFile>
@@ -494,13 +539,16 @@ void GstHolder::setDD(GstSample* sample)
 	GstVideoInfo* videoInfo = NULL;
 	videoInfo = gst_video_info_new_from_caps(caps);
 
-//	auto sz = gst_caps_get_size(caps);
-//	const GstStructure* str = gst_sample_get_info(sample);
-
 	int width = GST_VIDEO_INFO_WIDTH(videoInfo);
 	int height = GST_VIDEO_INFO_HEIGHT(videoInfo);
 	qsizetype stride = GST_VIDEO_INFO_PLANE_STRIDE(videoInfo, 0); // bytesPerLine
-	const auto deph = GST_VIDEO_INFO_COMP_DEPTH(videoInfo, 0);
+	auto deph = GST_VIDEO_INFO_COMP_DEPTH(videoInfo, 0);
+
+//	if (gst_video_info_set_format(videoInfo, GST_VIDEO_FORMAT_RGBx, width, height) == TRUE) {
+//		stride = GST_VIDEO_INFO_PLANE_STRIDE(videoInfo, 0);
+//		deph = GST_VIDEO_INFO_COMP_DEPTH(videoInfo, 0);
+//	}
+
 //	const auto COLORIMETRY = GST_VIDEO_INFO_COLORIMETRY(videoInfo);
 
 //	gst_structure_get_int(str, "width", &width);
@@ -518,7 +566,7 @@ void GstHolder::setDD(GstSample* sample)
 //		gst_buffer_map (buffer, &map, GST_MAP_READ);
 //		qInfo() << "setDD";
 
-//		int width = 0;
+//		int width = 0;rtspDatartspData
 //		int height = 0;
 //		gst_structure_get_int(s, "width", &width);
 //		gst_structure_get_int(s, "height", &height);
@@ -610,24 +658,12 @@ void GstHolder::setDD(GstSample* sample)
 
 //		auto sz = map.maxsize;
 //		auto allignedMem = static_cast<unsigned char*>(std::aligned_alloc(32, sz));
-		QImage img(map.data, width, height, stride, QImage::Format_Grayscale8);
-		// if (allignedMem != nullptr) {
-		// 	auto res = memcpy(allignedMem, map.data, sz);// std::memcpy(dest, source, sizeof dest);
-		// 	img = QImage(allignedMem, width, height, stride, QImage::Format_Grayscale8);
-		// } else {
-		// 	img = QImage(map.data, width, height, stride, QImage::Format_Grayscale8);
-		// }
-
-//		QImage img(map.data, width, height, stride, QImage::Format_Mono);
-
-
+		//QImage img(map.data, width, height, stride, QImage::Format_Grayscale8);
 //		QImage img(map.data, width, height, stride, QImage::Format_Grayscale8);
-//		img.save("/home/vildstein/img.PNG", "PNG");
+		QPixmap temp = QPixmap::fromImage(std::move(QImage(map.data, width, height, stride, QImage::Format_Grayscale8)), Qt::AutoColor);
 
-		QPixmap temp;//		QPixmap temp = QPixmap::fromImage(std::move(img), Qt::AutoColor);
-//		temp.convertFromImage(std::move(img), Qt::AutoColor);
-
-		if (!img.isNull() && temp.convertFromImage(img) == true) {
+//		if (!img.isNull() && temp.convertFromImage(img) == true) {
+		if (!temp.isNull()) {
 			emit frameRady(temp);
 
 			auto sz = lab->size();
@@ -635,26 +671,10 @@ void GstHolder::setDD(GstSample* sample)
 
 			lab->setPixmap(temp);
 			lab->update();
-			qInfo() << "Crush!!!";
-//			img.save("/home/vildstein/img.PNG", "PNG");
-
-			// QFile file(QString("/home/vildstein/img.PNG"));
-			// if (!file.open(QIODevice::WriteOnly)) {
-			// 	qInfo() << "No File";
-			// 	return;
-			// }
-			// QDataStream out(&file);
-			// QByteArray ba;
-			// QBuffer buff(&ba);
-			// buff.open(QIODevice::WriteOnly);
-			// img.save(&buff, "PNG"); // writes image into ba in PNG format
-			// out << ba;
+			qInfo() << "Succes!!!";
 		}
 
 		gst_buffer_unmap (buffer, &map);
-//		std::free(allignedMem);
-//		gst_buffer_unref (buffer);
-		qInfo() << "setDD";
 	}
 	/* Create a new empty buffer */
 
@@ -698,7 +718,7 @@ void GstHolder::setDD(GstSample* sample)
 // 			/* We should not reach here */
 // 				g_printerr ("Unexpected message received.\n");
 // 				break;
-// 			}
+// 			}GstElement* rtsp_parse{nullptr};
 // 			gst_message_unref (msg_state);
 // 		}
 
@@ -743,7 +763,7 @@ void GstHolder::setDD(GstSample* sample)
 
 // }
 
-void GstHolder::onStateChanged(GstElement * src, GstPad* new_pad, GstElemetsStruct* data)
+void GstHolder::onPadAdded(GstElement * src, GstPad* new_pad, GstElemetsStruct* data)
 {
 //	data = (GstElemetsStruct*) data;
 
@@ -764,7 +784,7 @@ void GstHolder::onStateChanged(GstElement * src, GstPad* new_pad, GstElemetsStru
 //		sink_pad = gst_element_get_static_pad (data->video_queue, "sink");
 //		sink_pad = gst_element_get_static_pad (data->tee, "sink");
 //		sink_pad = gst_element_request_pad_simple (data->tee, "sink");
-		sink_pad = gst_element_get_static_pad (data->video_out_queue, "sink");
+//		sink_pad = gst_element_get_static_pad (data->video_out_queue, "sink");
 //		sink_pad = gst_element_get_static_pad (data->video_convert, "sink");
 
 		if (sink_pad == nullptr) {
@@ -782,6 +802,16 @@ void GstHolder::onStateChanged(GstElement * src, GstPad* new_pad, GstElemetsStru
 			g_printerr ("Audio elements could not be linked to the source.\n");
 			goto exit;
 		}
+	}
+
+	if (g_str_has_prefix (new_pad_type, "application/x-rtp")) {
+
+		sink_pad = gst_element_get_static_pad (data->rtsp_depay, "sink");
+		if (sink_pad == nullptr) {
+			g_printerr ("Video RTP elements could not be linked to the source.\n");
+			goto exit;
+		}
+
 	}
 
 	if (gst_pad_is_linked(sink_pad)) {
