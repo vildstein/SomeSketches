@@ -1,4 +1,9 @@
+#include <utility>
+
 #include "Tree.h"
+
+#define PARENT first
+#define CHILD second
 
 Tree::Tree()
 {
@@ -7,7 +12,7 @@ Tree::Tree()
 
 Tree::~Tree()
 {
-
+	clear();
 }
 
 void Tree::addItem(char item)
@@ -35,14 +40,33 @@ bool Tree::contains(char item)
 	return false;
 }
 
+void Tree::findItem(char item)
+{
+	auto pair = std::make_pair<Node*, Node*>(nullptr, nullptr);
+	pair.PARENT = nullptr;
+	pair.CHILD = m_rootNode;
+
+	if (pair.CHILD == nullptr) {
+		return;
+	}
+
+	while (pair.CHILD != nullptr) {
+		if (item < pair.CHILD->nodeValue) { // ToLeft)
+			pair.PARENT = pair.CHILD;
+			pair.CHILD = pair.CHILD->m_leftNode;
+		}
+		break;
+	}
+}
+
 void Tree::addNode(Node* newNode, Node* rootNode)
 {
-	// ToLeft
 
-	auto rootValue = rootNode->nodeValue;
-	auto newNodeVal = newNode->nodeValue;
 
-	if (newNode->nodeValue < rootNode->nodeValue) {
+//	auto rootValue = rootNode->nodeValue;
+//	auto newNodeVal = newNode->nodeValue;
+
+	if (newNode->nodeValue < rootNode->nodeValue) { // ToLeft
 		if (rootNode->m_leftNode == nullptr) {
 			rootNode->m_leftNode = newNode;
 		} else {
@@ -57,6 +81,11 @@ void Tree::addNode(Node* newNode, Node* rootNode)
 	} else {
 		// Default
 	}
+}
+
+void Tree::clear()
+{
+
 }
 
 Tree::Node* Tree::makeNode(char item)

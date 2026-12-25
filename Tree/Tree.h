@@ -3,6 +3,7 @@
 
 #include <stddef.h>
 
+
 class Tree
 {
 public:
@@ -13,6 +14,7 @@ public:
 
 	void addItem(char item);
 	bool contains(char item);
+	void findItem(char item);
 
 
 
@@ -26,6 +28,7 @@ private:
 
 	void addNode(Node* newNode, Node* rootNode);
 	Node* makeNode(char item);
+	void clear();
 
 
 //	Node* m_rightNode{nullptr};

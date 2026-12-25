@@ -127,6 +127,8 @@ static void sig_catch(int signo) {
 	exit(0);
 }
 
+#define ONE_MEGA_BYTE 1048576
+
 int main( int argc, char** argv ) {
 
 	SIN client;

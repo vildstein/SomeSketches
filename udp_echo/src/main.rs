@@ -1,4 +1,4 @@
-use std::net::{UdpSocket, SocketAddr, IpAddr, Ipv4Addr};
+use std::net::{UdpSocket, SocketAddr,ToSocketAddrs, IpAddr, Ipv4Addr};
 //use std::io::Error;
 use std::process;
 use std::env;
@@ -139,6 +139,14 @@ fn try_recv_from(udp_sock : &UdpSocket) -> SocketAddr {
     if recv_from_res.is_ok() {
 
         let recv_from_tule = recv_from_res.unwrap();
+
+ //       let iter_result = recv_from_tule.1.to_socket_addrs();
+ //       if iter_result.is_ok() {
+ //           let res_vec = iter_result.unwrap();
+//            println!("{}", &res_vec);
+//        }
+
+
 
         let bytes_recieved = recv_from_tule.0;
         let ip = recv_from_tule.1.ip();

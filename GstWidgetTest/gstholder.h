@@ -103,9 +103,9 @@ public:
 
 	void setDD(GstSample* sample);
 
-	inline GstPad* getVideoPad() const {
-		return videOutPad;
-	};
+	// inline GstPad* getVideoPad() const {
+	// 	return videOutPad;
+	// };
 
 //	inline GstElement* getVideoSink() const {
 //		return gData.video_sink;
@@ -137,7 +137,7 @@ private:
 //	QPixmap px;
 
 	QLabel* lab{nullptr};
-	GstPad* videOutPad{nullptr};
+//	GstPad* videOutPad{nullptr};
 
 	//auto ptr = &GstHolder::onEndOfStreamCallBack;
 

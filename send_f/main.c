@@ -69,15 +69,15 @@ int main(int argc, char** argv) {
 		error(1, errno, "pthread_create FINC Mistake\n");
 	}
 
-	//pthreadStatus = pthread_join(thread, threadResult);
-	pthread_detach(thread);
+	pthreadStatus = pthread_join(thread, threadResult);
+	//pthread_detach(thread);
 
 
 	if (pthreadStatus != 0) {
 		error(1, errno, "pthread_join FUNC Mistake\n");
 	}
 
-	sleep(6);
+	//sleep(6);
 
 
 	// for (size_t i = 0; i < 285000; ++i) {
