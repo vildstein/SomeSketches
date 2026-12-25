@@ -3,9 +3,22 @@
 
 #include <stddef.h>
 
+typedef struct node Node;
+
+namespace std {
+	template <typename First, typename Second>
+	class pair;
+}
+
 
 class Tree
 {
+	typedef struct node {
+		struct node* m_rightNode{nullptr};
+		struct node* m_leftNode{nullptr};
+		char nodeValue{0};
+	} Node;
+
 public:
 	explicit Tree();
 	virtual ~Tree();
@@ -14,25 +27,13 @@ public:
 
 	void addItem(char item);
 	bool contains(char item);
-	void findItem(char item);
 
-
+	std::pair<Node*, Node*> findItem(char item);
 
 private:
-
-	typedef struct node {
-		struct node* m_rightNode{nullptr};
-		struct node* m_leftNode{nullptr};
-		char nodeValue{0};
-	} Node;
-
 	void addNode(Node* newNode, Node* rootNode);
 	Node* makeNode(char item);
 	void clear();
-
-
-//	Node* m_rightNode{nullptr};
-//	Node* m_leftNode{nullptr};
 
 	Node* m_rootNode{nullptr};
 

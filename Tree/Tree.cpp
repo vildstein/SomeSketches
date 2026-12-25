@@ -37,35 +37,36 @@ void Tree::addItem(char item)
 
 bool Tree::contains(char item)
 {
-	return false;
+	return findItem(item).CHILD != nullptr;
 }
 
-void Tree::findItem(char item)
+std::pair<Tree::Node*, Tree::Node*> Tree::findItem(char item)
 {
-	auto pair = std::make_pair<Node*, Node*>(nullptr, nullptr);
+	auto pair = std::make_pair<Tree::Node*, Tree::Node*>(nullptr, nullptr);
 	pair.PARENT = nullptr;
 	pair.CHILD = m_rootNode;
 
 	if (pair.CHILD == nullptr) {
-		return;
+		return pair;
 	}
 
 	while (pair.CHILD != nullptr) {
 		if (item < pair.CHILD->nodeValue) { // ToLeft)
 			pair.PARENT = pair.CHILD;
 			pair.CHILD = pair.CHILD->m_leftNode;
+		} else if (pair.CHILD->nodeValue < item) {
+			pair.PARENT = pair.CHILD;
+			pair.CHILD = pair.CHILD->m_rightNode;
+		} else {
+			break;
 		}
-		break;
 	}
+
+	return pair;
 }
 
 void Tree::addNode(Node* newNode, Node* rootNode)
 {
-
-
-//	auto rootValue = rootNode->nodeValue;
-//	auto newNodeVal = newNode->nodeValue;
-
 	if (newNode->nodeValue < rootNode->nodeValue) { // ToLeft
 		if (rootNode->m_leftNode == nullptr) {
 			rootNode->m_leftNode = newNode;
@@ -79,7 +80,7 @@ void Tree::addNode(Node* newNode, Node* rootNode)
 			addNode(newNode, rootNode->m_rightNode);
 		}
 	} else {
-		// Default
+
 	}
 }
 
